@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
@@ -35,22 +36,30 @@ public class DataInitializer implements ApplicationRunner {
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
     private final LikeRepository likeRepository;
+    /** 시연용 계정 비밀번호. 개발은 password1, 배포(prod)는 ADMIN_PASSWORD 환경변수 (없으면 서버가 안 켜짐) */
+    private final String seedPassword;
 
     public DataInitializer(AuthService authService, UserRepository userRepository, PostRepository postRepository,
-                           CommentRepository commentRepository, LikeRepository likeRepository) {
+                           CommentRepository commentRepository, LikeRepository likeRepository,
+                           @Value("${app.seed.password:password1}") String seedPassword) {
         this.authService = authService;
         this.userRepository = userRepository;
         this.postRepository = postRepository;
         this.commentRepository = commentRepository;
         this.likeRepository = likeRepository;
+        this.seedPassword = seedPassword;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
         if (userRepository.count() == 0) {
+            if (seedPassword == null || seedPassword.isBlank()) {
+                // 공개 서버에 누구나 아는 비밀번호로 관리자 계정이 생기지 않도록
+                throw new IllegalStateException("배포 서버는 ADMIN_PASSWORD 환경변수로 관리자(dongdong) 비밀번호를 정해야 해요.");
+            }
             seedUsersAndPosts();
-            log.info("시연용 계정과 게시글을 넣었어요. (dongdong / password1)");
+            log.info("시연용 계정과 게시글을 넣었어요. (dongdong{})", "password1".equals(seedPassword) ? " / password1" : "");
         }
         if (likeRepository.count() == 0) {
             seedLikes();
@@ -59,8 +68,8 @@ public class DataInitializer implements ApplicationRunner {
 
     private void seedUsersAndPosts() {
         // 테스트 계정 (비밀번호는 BCrypt로 저장됨)
-        User dongdong = authService.createUser("dongdong", "password1", "동동");
-        User spicy = authService.createUser("spicy", "password1", "매운맛중독");
+        User dongdong = authService.createUser("dongdong", seedPassword, "동동");
+        User spicy = authService.createUser("spicy", seedPassword, "매운맛중독");
 
         Post p1 = postRepository.save(new Post("레드와인 + 떡볶이 조합 후기",
                 "달달한 와인이면 괜찮은데 드라이하면 별로였어요.", dongdong));

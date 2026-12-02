@@ -20,3 +20,6 @@ frontend/dist/
 *.iml
 .vscode/
 .DS_Store
+
+# 배포 빌드 때 Dockerfile이 넣는 화면 파일 (직접 올리지 않음)
+backend/src/main/resources/static/

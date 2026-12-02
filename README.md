@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # 한잔페어링
 
 술·안주 페어링 AI 추천 + 칵테일 + 조합 게시판 + 더치페이
@@ -104,6 +103,40 @@ npm run dev
 - 두 JSON은 `data-tools/build_data.py`로 공공데이터 CSV에서 만들어요
 - 칵테일: TheCocktailDB API(`search.php?f=첫글자`)로 받아 DB에 저장. 서버를 처음 켤 때 한 번 받아 오고, 그 뒤로는 DB에서 읽어요. 인터넷이 안 되면 같은 형식의 `cocktails-sample.json`을 대신 저장했다가, 나중에 API로 받으면 진짜 데이터로 바꿔요
 
+## 배포 (Docker, 화면 + 서버 한 번에)
+
+`Dockerfile`이 React 화면을 빌드해서 Spring Boot 안(`static`)에 넣고, jar 하나로 실행해요. 주소 하나로 화면과 API가 같이 열려요.
+- `/api/**` → Spring Boot API, 나머지 주소 → React 화면 (`/board`에서 새로고침해도 됨, `SpaConfig`)
+- 배포 설정은 `application-prod.yml` (Dockerfile이 `SPRING_PROFILES_ACTIVE=prod`로 켬): H2 콘솔 꺼짐, 포트는 `PORT` 환경변수
+
+### Render에 올리기
+1. 이 프로젝트를 GitHub에 올려요 (`.env`는 안 올라가요)
+2. Render → **New → Web Service** → 저장소 연결
+   - Language(Runtime): **Docker**, Root Directory: **비워 둠**, Dockerfile Path: `./Dockerfile`
+3. **Environment**에 환경변수 추가
+
+   | 이름 | 값 | |
+   |---|---|---|
+   | `JWT_SECRET` | 영문·숫자 32자 이상 아무 문자열 | 필수 (없으면 서버가 안 켜짐) |
+   | `ADMIN_PASSWORD` | 관리자 `dongdong` 비밀번호 | 필수 (처음 켤 때 시연용 계정을 이 비밀번호로 만듦) |
+   | `OPENAI_API_KEY` | `sk-...` | 없으면 AI 대신 기본 조합만 |
+   | `OPENAI_MODEL` | `gpt-6-luna` | 선택 |
+4. **Create Web Service** → 빌드 로그에 `Started HanjanApplication`이 보이면 `https://서비스이름.onrender.com`으로 접속
+
+처음 빌드는 화면·서버 라이브러리를 다 받아서 몇 분 걸려요. 이후 GitHub에 올릴 때마다 자동으로 다시 배포돼요.
+
+### 데이터 주의
+- DB는 컨테이너 안 `/app/data`의 H2 파일이라 **다시 배포하거나 서버가 재시작되면 처음 상태로 돌아가요** (회원·게시글·AI 기록)
+- 남기려면: Render 유료 플랜의 **Disk**를 `/app/data`에 연결하거나, MySQL로 옮겨요 (`build.gradle`에서 `mysql-connector-j` 주석 해제 + 환경변수 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`)
+- Render 무료 플랜은 한동안 접속이 없으면 서버가 잠들어서, 다음 첫 접속이 느려요
+
+### 내 컴퓨터에서 미리 확인 (Docker Desktop 필요)
+```bash
+docker build -t hanjan .
+docker run -p 8080:8080 -e JWT_SECRET=local-test-secret-key-0123456789abcdef -e ADMIN_PASSWORD=password1 hanjan
+```
+→ http://localhost:8080
+
 ## DB (H2)
 
 따로 설치할 것 없이 **서버가 켜질 때 H2 DB도 같이 켜져요.** 파일 모드라 서버를 꺼도 데이터가 남아요.
@@ -151,7 +184,3 @@ DB에 넣지 않은 것
 - Spring Security 필터 체인 (JWT는 적용했고, 회원 전용 API는 `@CurrentUser` 리졸버로 막아요)
 - 게시판 글 수정·검색
 - 술·안주 목록을 DB 테이블로 옮기기 (지금은 JSON을 메모리에 올림)
-=======
-# hanjan-pairing
-백엔드실습 프로젝트
->>>>>>> 826ec8d679891d761a2c812713f73a6372689f1b
