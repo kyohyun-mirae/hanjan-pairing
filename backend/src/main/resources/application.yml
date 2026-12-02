@@ -1,0 +1,68 @@
+server:
+  port: 8080
+
+spring:
+  # .env 파일을 설정으로 읽어 옴 (없어도 오류 안 남)
+  #  - backend 폴더에서 실행하면 backend/.env, 프로젝트 최상위에서 실행하면 backend/.env를 찾음
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:backend/.env[.properties]
+
+  # ---------------------------------------------------------------
+  # DB: H2 (파일 모드)
+  #  - 데이터는 backend/data/hanjan.mv.db 파일에 저장돼서 서버를 꺼도 남음
+  #  - 처음부터 다시 시작하고 싶으면 서버를 끄고 backend/data 폴더를 지우면 됨
+  #  - MODE=MySQL: 나중에 MySQL로 옮길 때 SQL 차이를 줄이기 위함
+  # ---------------------------------------------------------------
+  datasource:
+    url: jdbc:h2:file:./data/hanjan;MODE=MySQL;DATABASE_TO_LOWER=TRUE;AUTO_SERVER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  # H2 콘솔: 서버 실행 후 http://localhost:8080/h2-console
+  #  JDBC URL 칸에 위 url을 그대로 넣고, User Name은 sa, Password는 비움 → Connect
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: update        # 엔티티를 보고 테이블을 자동으로 만들고 고침
+    open-in-view: false
+    show-sql: false           # 실행되는 SQL을 콘솔에서 보고 싶으면 true
+    properties:
+      hibernate:
+        format_sql: true
+        default_batch_fetch_size: 100   # 칵테일 재료·AI 기록 답변을 한 번에 모아서 읽음 (N+1 줄이기)
+
+app:
+  cors:
+    allowed-origin: http://localhost:5173   # React 개발 서버
+  jwt:
+    # 토큰 서명 비밀키 (32자 이상). 실제로는 backend/.env 에 JWT_SECRET=아무-긴-문자열 로 넣기
+    secret: ${JWT_SECRET:hanjan-local-dev-secret-key-change-me-0123456789}
+    validity-seconds: 3600                  # 토큰 유효 시간 1시간 → 지나면 다시 로그인
+  admin:
+    # 관리자 아이디 (쉼표로 여러 명 가능). 관리자는 AI 프롬프트 수정, 추천 결과 비우기, 모든 게시물·댓글 삭제 가능
+    login-ids: dongdong
+  ai:
+    # OpenAI 설정은 backend/.env 에서 (OPENAI_API_KEY 가 비어 있으면 AI 없이 기본 조합만 응답)
+    api-key: ${OPENAI_API_KEY:}
+    model: ${OPENAI_MODEL:gpt-6-luna}
+    reasoning-effort: ${OPENAI_REASONING_EFFORT:low}
+    base-url: https://api.openai.com/v1
+    timeout-seconds: 40
+  cocktail:
+    base-url: https://www.thecocktaildb.com/api/json/v1/1/
+    # 서버 시작 시 DB에 API로 받은 칵테일이 없으면 TheCocktailDB에서 받아 저장 (실패하면 예시 데이터)
+    # 한 번 저장한 뒤에는 다시 부르지 않음. 다시 받으려면 관리자 화면 → 칵테일 탭
+    sync-on-startup: true
+
+# MySQL로 옮길 때는 spring.datasource만 아래처럼 바꾸면 됨
+#   url: jdbc:mysql://localhost:3306/hanjan?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+#   username: root
+#   password: ${DB_PASSWORD:}
+#   driver-class-name: com.mysql.cj.jdbc.Driver

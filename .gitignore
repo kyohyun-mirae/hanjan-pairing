@@ -1,0 +1,22 @@
+# backend
+backend/build/
+backend/.gradle/
+backend/out/
+# API 키가 들어 있는 설정 (.env.example은 올려도 됨)
+.env
+backend/.env
+
+# H2 DB 파일 (실행한 위치에 따라 backend/data 또는 data에 생김)
+backend/data/
+data/*.db
+*.class
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store

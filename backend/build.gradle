@@ -1,0 +1,50 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.3.5'
+    id 'io.spring.dependency-management' version '1.1.6'
+}
+
+group = 'com.hanjan'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // 비밀번호 BCrypt 암호화만 사용 (로그인 전체를 Spring Security로 바꿀 때 starter-security로 교체)
+    implementation 'org.springframework.security:spring-security-crypto'
+
+    // 로그인 토큰: JWT (토큰 안에 회원 번호·만료 시간을 넣고 서버 비밀키로 서명 → DB 조회 없이 검증)
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
+
+    // DB: JPA(Hibernate) + H2. H2는 따로 설치할 필요 없이 서버와 같이 켜지는 DB
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    runtimeOnly 'com.h2database:h2'
+    // 나중에 MySQL로 옮길 때: 아래 주석 해제 + application.yml의 datasource 주소만 바꾸면 됨
+    // runtimeOnly 'com.mysql:mysql-connector-j'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// 윈도우는 기본 인코딩이 MS949라서 한글 주석·문자열이 깨지지 않게 UTF-8로 고정
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.named('bootRun') {
+    jvmArgs = ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8']
+}
