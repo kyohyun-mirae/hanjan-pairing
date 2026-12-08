@@ -1,10 +1,15 @@
 # 배포용 설정 (SPRING_PROFILES_ACTIVE=prod 일 때 application.yml 위에 덮어씀. Dockerfile에서 켜 둠)
 # 호스팅 사이트의 환경변수로 넣기
 #   필수: JWT_SECRET (32자 이상), ADMIN_PASSWORD (관리자 dongdong 비밀번호), OPENAI_API_KEY (없으면 기본 조합만)
-#   선택: OPENAI_MODEL, ADMIN_SIGNUP_CODE (회원가입 때 넣으면 관리자로 가입), DB_URL / DB_USERNAME / DB_PASSWORD
+#   선택: OPENAI_MODEL, ADMIN_SIGNUP_CODE (회원가입 때 넣으면 관리자로 가입), DB_URL / DB_USERNAME / DB_PASSWORD,
+#         COCKTAIL_SYNC_ON_STARTUP=false (켤 때 칵테일 받기를 끔 → 관리자 화면 새로고침으로 받기)
 
 server:
   port: ${PORT:8080}            # Render처럼 포트를 PORT 환경변수로 주는 곳에 맞춤
+  tomcat:
+    threads:
+      max: 30                   # 요청 처리 스레드 수 (기본 200) → 무료 플랜 메모리 절약
+      min-spare: 2
 
 spring:
   datasource:
@@ -14,6 +19,9 @@ spring:
     url: ${DB_URL:jdbc:h2:file:/app/data/hanjan;MODE=MySQL;DATABASE_TO_LOWER=TRUE}
     username: ${DB_USERNAME:sa}
     password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5      # DB 커넥션 수 (기본 10) → 메모리 절약
+      minimum-idle: 1
   h2:
     console:
       enabled: false            # 배포 서버에서는 DB 콘솔을 끔 (켜 두면 누구나 DB에 접속 가능)

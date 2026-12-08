@@ -30,6 +30,13 @@ COPY --from=server /app/backend/build/libs/*.jar app.jar
 # H2 DB 파일 위치: /app/data (데이터를 남기려면 호스팅에서 이 경로에 디스크를 연결)
 RUN mkdir -p /app/data
 ENV SPRING_PROFILES_ACTIVE=prod
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -Dfile.encoding=UTF-8"
+# Render 무료 플랜(메모리 512MB)에 맞춘 JVM 설정
+#  MaxRAMPercentage=60   : 힙을 메모리의 60%로 (나머지는 메타스페이스·스레드·코드 캐시 몫)
+#  UseSerialGC           : 메모리를 가장 적게 쓰는 GC (CPU가 적은 환경에 맞음)
+#  Xss512k               : 스레드 하나당 스택 크기 줄이기
+#  TieredStopAtLevel=1   : 시작할 때 컴파일 부담을 줄여 빨리 켜지게
+#  ReservedCodeCacheSize / MaxMetaspaceSize : 코드 캐시·클래스 정보가 쓰는 메모리 상한
+#  ExitOnOutOfMemoryError : 메모리가 부족하면 로그에 이유를 남기고 종료 (원인 확인용)
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -Xss512k -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -XX:MaxMetaspaceSize=160m -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8"
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

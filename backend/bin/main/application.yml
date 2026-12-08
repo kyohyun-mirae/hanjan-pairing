@@ -62,7 +62,7 @@ app:
     # true면 서버를 켤 때마다 TheCocktailDB에서 받아 DB를 최신으로 맞춤 (새 칵테일 추가, 있던 칵테일 갱신)
     # 호출이 실패하면 DB에 있던 데이터를 그대로 쓰고, DB가 비어 있으면 예시 데이터를 넣음
     # 서버를 켠 채로 다시 받으려면 관리자 화면 → 칵테일 데이터 탭 → 새로고침
-    sync-on-startup: true
+    sync-on-startup: ${COCKTAIL_SYNC_ON_STARTUP:true}   # 환경변수 COCKTAIL_SYNC_ON_STARTUP=false 로 끌 수 있음
 
 # MySQL로 옮길 때는 spring.datasource만 아래처럼 바꾸면 됨
 #   url: jdbc:mysql://localhost:3306/hanjan?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
