@@ -57,8 +57,9 @@ app:
     timeout-seconds: 40
   cocktail:
     base-url: https://www.thecocktaildb.com/api/json/v1/1/
-    # 서버 시작 시 DB에 API로 받은 칵테일이 없으면 TheCocktailDB에서 받아 저장 (실패하면 예시 데이터)
-    # 한 번 저장한 뒤에는 다시 부르지 않음. 다시 받으려면 관리자 화면 → 칵테일 탭
+    # true면 서버를 켤 때마다 TheCocktailDB에서 받아 DB를 최신으로 맞춤 (새 칵테일 추가, 있던 칵테일 갱신)
+    # 호출이 실패하면 DB에 있던 데이터를 그대로 쓰고, DB가 비어 있으면 예시 데이터를 넣음
+    # 서버를 켠 채로 다시 받으려면 관리자 화면 → 칵테일 데이터 탭 → 새로고침
     sync-on-startup: true
 
 # MySQL로 옮길 때는 spring.datasource만 아래처럼 바꾸면 됨

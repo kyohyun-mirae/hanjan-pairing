@@ -1,7 +1,7 @@
 # 배포용 설정 (SPRING_PROFILES_ACTIVE=prod 일 때 application.yml 위에 덮어씀. Dockerfile에서 켜 둠)
 # 호스팅 사이트의 환경변수로 넣기
 #   필수: JWT_SECRET (32자 이상), ADMIN_PASSWORD (관리자 dongdong 비밀번호), OPENAI_API_KEY (없으면 기본 조합만)
-#   선택: OPENAI_MODEL, DB_URL / DB_USERNAME / DB_PASSWORD
+#   선택: OPENAI_MODEL, ADMIN_SIGNUP_CODE (회원가입 때 넣으면 관리자로 가입), DB_URL / DB_USERNAME / DB_PASSWORD
 
 server:
   port: ${PORT:8080}            # Render처럼 포트를 PORT 환경변수로 주는 곳에 맞춤

@@ -42,7 +42,7 @@ export function AuthProvider({ children }) {
       openAuth: (mode = "login") => setModal({ open: true, mode }),
       closeAuth: () => setModal((m) => ({ ...m, open: false })),
       login: async (loginId, password) => saveSession(await api.login(loginId, password)),
-      signup: async (loginId, password, nickname) => saveSession(await api.signup(loginId, password, nickname)),
+      signup: async (loginId, password, nickname, adminCode) => saveSession(await api.signup(loginId, password, nickname, adminCode)),
       logout: async () => {
         try {
           await api.logout();

@@ -11,8 +11,9 @@ import org.springframework.stereotype.Component;
 import com.hanjan.user.User;
 
 /**
- * 관리자 판별. application.yml의 app.admin.login-ids 에 적힌 아이디가 관리자 (기본: dongdong)
- * (회원이 많아지면 users 테이블에 role 컬럼을 두는 방식으로 바꾸면 됨)
+ * 관리자 판별. 둘 중 하나면 관리자
+ *  1) 회원가입 때 관리자 코드를 맞게 입력한 회원 (users.is_admin = true)
+ *  2) application.yml의 app.admin.login-ids 에 적힌 아이디 (기본: dongdong, 시연용 계정)
  */
 @Component
 public class AdminPolicy {
@@ -27,7 +28,7 @@ public class AdminPolicy {
     }
 
     public boolean isAdmin(User user) {
-        return user != null && adminLoginIds.contains(user.getLoginId());
+        return user != null && (user.isAdmin() || adminLoginIds.contains(user.getLoginId()));
     }
 
     /** 관리자가 아니면 403 */

@@ -1,7 +1,8 @@
 import api from "./client.js";
 
 /* 회원 */
-export const signup = (loginId, password, nickname) => api.post("/auth/signup", { loginId, password, nickname }).then((r) => r.data);
+export const signup = (loginId, password, nickname, adminCode) =>
+  api.post("/auth/signup", { loginId, password, nickname, adminCode: adminCode || null }).then((r) => r.data);
 export const login = (loginId, password) => api.post("/auth/login", { loginId, password }).then((r) => r.data);
 export const fetchMe = () => api.get("/auth/me").then((r) => r.data);
 export const logout = () => api.post("/auth/logout");
@@ -48,7 +49,9 @@ export const testAdminPrompt = (payload) => api.post("/admin/prompt/test", paylo
 export const fetchAdminPairings = () => api.get("/admin/pairings").then((r) => r.data);
 /* params 없음: 전부, { kind }: 종류 전부, { kind, subject }: 항목 하나 */
 export const clearAdminPairings = (params = {}) => api.delete("/admin/pairings", { params }).then((r) => r.data);
-/* 관리자 - 칵테일: TheCocktailDB에서 받아 DB에 저장 (letters: "a,b,c", 비우면 기본 글자들) */
+/* 관리자 - 칵테일: TheCocktailDB에서 받아 DB에 저장
+   refresh: 지금 있는 칵테일을 다시 받아 최신으로 갱신 / import: 첫 글자를 골라 더 받기 (letters: "a,b,c") */
 export const fetchAdminCocktailStatus = () => api.get("/admin/cocktails/status").then((r) => r.data);
+export const refreshAdminCocktails = () => api.post("/admin/cocktails/refresh").then((r) => r.data);
 export const importAdminCocktails = (letters) =>
   api.post("/admin/cocktails/import", null, { params: letters ? { letters } : {} }).then((r) => r.data);

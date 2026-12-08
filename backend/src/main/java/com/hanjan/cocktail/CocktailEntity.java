@@ -75,6 +75,23 @@ public class CocktailEntity {
         this.createdAt = LocalDateTime.now();
     }
 
+    /** 새로고침: API에서 다시 받은 내용으로 바꿈 (처음 저장한 시간은 유지) */
+    public void update(Cocktail c, String source) {
+        this.nameEn = cut(c.nameEn(), 100);
+        this.name = cut(c.name(), 100);
+        this.category = cut(c.category(), 50);
+        this.glass = cut(c.glass(), 50);
+        this.instructions = cut(c.instructions(), 4000);
+        this.translated = c.translated();
+        this.base = c.base();
+        this.source = source;
+    }
+
+    /** 재료 연결을 모두 지움 (orphanRemoval → cocktail_ingredient에서 DELETE) */
+    public void clearIngredients() {
+        ingredients.clear();
+    }
+
     public void addIngredient(Ingredient ingredient, String amount) {
         ingredients.add(new CocktailIngredient(this, ingredient, cut(amount, 50), ingredients.size()));
     }

@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,9 +24,11 @@ import com.hanjan.common.ApiException;
 /**
  * TheCocktailDB API로 칵테일을 받아 DB(cocktail / ingredient / cocktail_ingredient)에 저장.
  *  - 호출 API: GET {base-url}search.php?f={첫 글자} → drinks[] (재료 strIngredient1~15, 용량 strMeasure1~15)
- *  - 서버 시작 시: DB에 API로 받은 칵테일이 없을 때만 한 번 받아 옴 (이후에는 DB에서 바로 읽어 외부 호출 없음)
+ *  - 서버 시작 시: 매번 API를 불러 DB를 최신 데이터로 맞춤 (새 칵테일은 추가, 이미 있는 칵테일은 내용 갱신)
+ *      실패하면 DB에 있던 데이터를 그대로 씀. 화면의 목록·상세 요청은 항상 DB에서만 읽음
+ *  - 관리자 새로고침: 서버 시작 때와 같은 방식으로 다시 받아 옴 (POST /api/admin/cocktails/refresh)
+ *  - 관리자 추가 받기: 글자를 골라 더 받아 옴 (POST /api/admin/cocktails/import)
  *  - 외부 호출이 안 되고 DB도 비어 있으면 같은 응답 형식의 예시 파일(resources/data/cocktails-sample.json)을 저장
- *  - 관리자 화면에서 글자를 골라 더 받아 올 수 있음 (POST /api/admin/cocktails/import)
  */
 @Service
 public class CocktailImportService implements ApplicationRunner {
@@ -53,18 +57,23 @@ public class CocktailImportService implements ApplicationRunner {
         this.syncOnStartup = syncOnStartup;
     }
 
-    /** fetched: API에서 받은 수, failedLetters: 호출에 실패한 글자 */
-    public record ImportResult(int fetched, int added, int skipped, int removedSamples, List<String> failedLetters,
+    /**
+     * fetched: API에서 받은 수, added: 새로 저장한 수, updated: 이미 있어서 최신 내용으로 갱신한 수,
+     * failedLetters: 호출에 실패한 글자
+     */
+    public record ImportResult(int fetched, int added, int updated, int removedSamples, List<String> failedLetters,
                                long total) {}
 
+    /** 서버를 켤 때마다 API를 불러 DB를 최신으로 맞춤. 실패해도 서버는 뜨고, DB에 있던 데이터를 그대로 씀 */
     @Override
     public void run(ApplicationArguments args) {
-        if (syncOnStartup && cocktailRepository.countBySource("API") == 0) {
+        if (syncOnStartup) {
             try {
-                ImportResult r = importFromApi(DEFAULT_LETTERS);
-                log.info("TheCocktailDB에서 칵테일 {}개를 받아 {}개를 DB에 저장했어요.", r.fetched(), r.added());
+                ImportResult r = refresh();
+                log.info("TheCocktailDB에서 칵테일 {}개를 받아 새로 {}개 저장, {}개 갱신했어요.",
+                        r.fetched(), r.added(), r.updated());
             } catch (Exception e) {
-                log.warn("TheCocktailDB 호출 실패: {}", e.getMessage());
+                log.warn("TheCocktailDB 호출 실패 (DB에 있던 칵테일을 그대로 씀): {}", e.getMessage());
             }
         }
         if (cocktailRepository.count() == 0) {
@@ -72,7 +81,23 @@ public class CocktailImportService implements ApplicationRunner {
         }
     }
 
-    /** 글자별로 API를 불러 DB에 저장. 전부 실패하면 예외 (DB는 그대로) */
+    /**
+     * 새로고침: 기본 글자 + 관리자가 추가로 받아 둔 칵테일의 첫 글자를 모두 다시 받아 옴
+     * → 지금 DB에 있는 API 칵테일이 전부 최신 내용으로 갱신됨
+     */
+    public ImportResult refresh() {
+        Set<String> letters = new TreeSet<>(DEFAULT_LETTERS);
+        for (CocktailEntity c : cocktailRepository.findBySource("API")) {
+            String nameEn = c.getNameEn();
+            if (nameEn != null && !nameEn.isBlank()) {
+                String first = nameEn.substring(0, 1).toLowerCase();
+                if (first.matches("[a-z0-9]")) letters.add(first);
+            }
+        }
+        return importFromApi(List.copyOf(letters));
+    }
+
+    /** 글자별로 API를 불러 DB에 저장 (새 칵테일은 추가, 있던 칵테일은 갱신). 전부 실패하면 예외 (DB는 그대로) */
     public ImportResult importFromApi(List<String> letters) {
         List<Cocktail> fetched = new ArrayList<>();
         List<String> failed = new ArrayList<>();
@@ -89,7 +114,7 @@ public class CocktailImportService implements ApplicationRunner {
             throw new ApiException(HttpStatus.BAD_GATEWAY, "TheCocktailDB에 연결하지 못했어요. 인터넷 연결을 확인하세요.");
         }
         CocktailWriter.SaveResult saved = writer.saveAll(fetched, "API");
-        return new ImportResult(fetched.size(), saved.added(), saved.skipped(), saved.removedSamples(), failed,
+        return new ImportResult(fetched.size(), saved.added(), saved.updated(), saved.removedSamples(), failed,
                 cocktailRepository.count());
     }
 

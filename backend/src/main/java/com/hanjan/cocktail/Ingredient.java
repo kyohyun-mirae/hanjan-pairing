@@ -33,6 +33,13 @@ public class Ingredient {
         this.name = name;
     }
 
+    /** 새로고침 때 한국어 이름표가 바뀌었으면 반영 */
+    public void rename(String name) {
+        if (name != null && !name.isBlank() && !name.equals(this.name)) {
+            this.name = name.length() > 100 ? name.substring(0, 100) : name;
+        }
+    }
+
     public Long getId() { return id; }
     public String getNameEn() { return nameEn; }
     public String getName() { return name; }

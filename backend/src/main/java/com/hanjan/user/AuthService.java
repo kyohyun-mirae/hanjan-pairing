@@ -1,7 +1,10 @@
 package com.hanjan.user;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,11 +24,15 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final AdminPolicy adminPolicy;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    /** 관리자 가입 코드 (backend/.env 의 ADMIN_SIGNUP_CODE). 비어 있으면 관리자 가입을 막음 */
+    private final String adminSignupCode;
 
-    public AuthService(UserRepository userRepository, JwtProvider jwtProvider, AdminPolicy adminPolicy) {
+    public AuthService(UserRepository userRepository, JwtProvider jwtProvider, AdminPolicy adminPolicy,
+                       @Value("${app.admin.signup-code:}") String adminSignupCode) {
         this.userRepository = userRepository;
         this.jwtProvider = jwtProvider;
         this.adminPolicy = adminPolicy;
+        this.adminSignupCode = adminSignupCode == null ? "" : adminSignupCode.trim();
     }
 
     /** 화면에 보내는 회원 정보 (관리자 여부 포함) */
@@ -42,8 +49,27 @@ public class AuthService {
         if (userRepository.existsByNickname(nickname)) {
             throw new ApiException(HttpStatus.CONFLICT, "이미 쓰고 있는 닉네임이에요.");
         }
-        User user = createUser(loginId, request.password(), nickname);
+        boolean admin = checkAdminCode(request.adminCode());
+        User user = userRepository.save(new User(loginId, passwordEncoder.encode(request.password()), nickname, admin));
         return issue(user);
+    }
+
+    /**
+     * 관리자 코드 확인. 비워 두면 일반 회원.
+     * 입력했는데 틀리면 가입을 막음 (모르고 일반 회원으로 가입되는 일이 없게)
+     */
+    private boolean checkAdminCode(String code) {
+        if (code == null || code.isBlank()) return false;
+        if (adminSignupCode.isEmpty()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "관리자 코드로 가입할 수 없게 설정되어 있어요. 관리자 코드 칸을 비워 주세요.");
+        }
+        // 시간 차이로 코드를 알아내지 못하게 일정한 시간으로 비교
+        boolean ok = MessageDigest.isEqual(code.trim().getBytes(StandardCharsets.UTF_8),
+                adminSignupCode.getBytes(StandardCharsets.UTF_8));
+        if (!ok) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "관리자 코드가 맞지 않아요.");
+        }
+        return true;
     }
 
     public AuthResponse login(LoginRequest request) {

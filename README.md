@@ -38,6 +38,14 @@ JWT_SECRET=영문-숫자-32자-이상-아무-문자열
 - 비워 두면 개발용 기본 키를 써요. 발표·배포할 때는 꼭 바꾸세요 (이 키를 알면 토큰을 위조할 수 있어요)
 - 32자보다 짧으면 서버가 켜지지 않고 `JWT_SECRET은 영문 32자 이상이어야 해요`라고 알려줘요
 
+### 관리자 가입 코드 — `backend/.env`
+```
+ADMIN_SIGNUP_CODE=팀만-아는-코드
+```
+- 회원가입 화면의 "관리자 코드 (선택)" 칸에 이 코드를 넣으면 관리자로 가입돼요 (관리자 메뉴 사용 가능)
+- 코드를 틀리게 넣으면 가입이 막히고, 비워 두면 일반 회원으로 가입돼요
+- `ADMIN_SIGNUP_CODE`를 비워 두면 관리자 가입은 막히고, 기존 시연용 관리자 `dongdong`만 관리자예요
+
 ### 2. 프론트엔드
 ```bash
 cd frontend
@@ -59,7 +67,7 @@ npm run dev
 | 게시판 | 읽기는 누구나, 글쓰기·댓글·추천은 회원만, 삭제는 본인 또는 관리자. 목록은 페이징(한 페이지 10개) | `GET /api/posts?filter=all&page=0&size=10`, `POST /api/posts`, `GET/DELETE /api/posts/{id}`, `POST /api/posts/{id}/comments`, `DELETE /api/posts/{id}/comments/{commentId}`, `POST /api/posts/{id}/votes` |
 | 더치페이 | 차수마다 계산한 사람·참석자가 달라도 최소 송금으로 정리 | `POST /api/settlements/calculate` |
 | 회원 | 회원가입·로그인·로그아웃 | `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` |
-| 관리자 | AI 프롬프트 수정·테스트, 저장된 추천 비우기, 게시물 삭제, 칵테일 API 받아 오기 | `GET/PUT /api/admin/prompt`, `POST /api/admin/prompt/test`, `POST /api/admin/prompt/reset`, `GET/DELETE /api/admin/pairings`, `GET /api/admin/cocktails/status`, `POST /api/admin/cocktails/import?letters=a,b` |
+| 관리자 | AI 프롬프트 수정·테스트, 저장된 추천 비우기, 게시물 삭제, 칵테일 API 받아 오기 | `GET/PUT /api/admin/prompt`, `POST /api/admin/prompt/test`, `POST /api/admin/prompt/reset`, `GET/DELETE /api/admin/pairings`, `GET /api/admin/cocktails/status`, `POST /api/admin/cocktails/refresh`, `POST /api/admin/cocktails/import?letters=a,b` |
 
 에러 응답은 모두 `{ "message": "..." }` 형식이라 화면에 그대로 보여줘요.
 
@@ -92,7 +100,7 @@ npm run dev
 | AI 프롬프트 | 시스템 프롬프트(AI 역할·말투)와 질문 템플릿 수정, 저장 전 미리 테스트, 기본값 복원. 저장한 프롬프트는 H2 `ai_prompt` 테이블에 들어가요 |
 | 저장된 추천 | AI가 추천해 저장한 조합 보기, 전부/종류별/항목별 비우기 (프롬프트를 바꾼 뒤 비워야 새 프롬프트로 다시 추천돼요) |
 | 게시물 관리 | 모든 글 삭제. 댓글은 게시판 글 상세에서 관리자에게 보이는 삭제 버튼으로 지워요 |
-| 칵테일 데이터 | 저장된 칵테일·재료 수 보기, 첫 글자를 골라 TheCocktailDB에서 더 받아 DB에 저장 |
+| 칵테일 데이터 | 저장된 칵테일·재료 수 보기, 새로고침(TheCocktailDB에서 다시 받아 최신으로 갱신), 첫 글자를 골라 더 받아 DB에 저장 |
 
 질문 템플릿의 자리표시자: `{question}`(술 "소주"에 어울리는 안주), `{subject}`(소주), `{candidates}`(후보 목록, 필수).
 응답 형식(JSON) 안내는 서버가 항상 맨 뒤에 붙여서, 프롬프트를 바꿔도 응답을 읽을 수 있어요.
@@ -101,7 +109,7 @@ npm run dev
 - 술 목록: 주세법 주종 분류 + 한국농수산식품유통공사 전통주정보 (`drinks.json`, 술 종류 28개·전통주 제품 1,227개)
 - 안주 목록: 식약처 「전국통합식품영양성분정보(음식) 표준데이터」 (`foods.json`, 안주 531개)
 - 두 JSON은 `data-tools/build_data.py`로 공공데이터 CSV에서 만들어요
-- 칵테일: TheCocktailDB API(`search.php?f=첫글자`)로 받아 DB에 저장. 서버를 처음 켤 때 한 번 받아 오고, 그 뒤로는 DB에서 읽어요. 인터넷이 안 되면 같은 형식의 `cocktails-sample.json`을 대신 저장했다가, 나중에 API로 받으면 진짜 데이터로 바꿔요
+- 칵테일: TheCocktailDB API(`search.php?f=첫글자`)로 받아 DB에 저장. 서버를 켤 때마다 받아 DB를 최신으로 맞추고(새 칵테일 추가, 있던 칵테일 갱신), 관리자 화면의 새로고침으로도 다시 받아요. 화면은 항상 DB에서 읽어요. 인터넷이 안 되면 같은 형식의 `cocktails-sample.json`을 대신 저장했다가, 나중에 API로 받으면 진짜 데이터로 바꿔요
 
 ## 배포 (Docker, 화면 + 서버 한 번에)
 
@@ -119,6 +127,7 @@ npm run dev
    |---|---|---|
    | `JWT_SECRET` | 영문·숫자 32자 이상 아무 문자열 | 필수 (없으면 서버가 안 켜짐) |
    | `ADMIN_PASSWORD` | 관리자 `dongdong` 비밀번호 | 필수 (처음 켤 때 시연용 계정을 이 비밀번호로 만듦) |
+   | `ADMIN_SIGNUP_CODE` | 팀만 아는 코드 | 선택 (회원가입 때 넣으면 관리자로 가입) |
    | `OPENAI_API_KEY` | `sk-...` | 없으면 AI 대신 기본 조합만 |
    | `OPENAI_MODEL` | `gpt-6-luna` | 선택 |
 4. **Create Web Service** → 빌드 로그에 `Started HanjanApplication`이 보이면 `https://서비스이름.onrender.com`으로 접속

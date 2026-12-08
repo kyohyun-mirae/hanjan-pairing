@@ -21,7 +21,8 @@ import com.hanjan.user.User;
 /**
  * 관리자 - 칵테일 데이터 (TheCocktailDB → DB)
  *  GET  /api/admin/cocktails/status            저장된 칵테일·재료 수
- *  POST /api/admin/cocktails/import?letters=a,b 첫 글자별로 API를 불러 DB에 추가 (이미 있는 칵테일은 건너뜀)
+ *  POST /api/admin/cocktails/refresh           새로고침: 지금 DB에 있는 칵테일을 API에서 다시 받아 최신으로 갱신
+ *  POST /api/admin/cocktails/import?letters=a,b 첫 글자를 골라 API에서 더 받아 옴 (이미 있는 칵테일은 갱신)
  */
 @RestController
 @RequestMapping("/api/admin/cocktails")
@@ -46,7 +47,14 @@ public class AdminCocktailController {
         return new StatusResponse(cocktailService.status(), CocktailImportService.DEFAULT_LETTERS);
     }
 
-    /** letters를 비우면 기본 글자들(서버 시작 때와 같음) */
+    /** 새로고침 (서버를 켤 때와 같은 동작) */
+    @PostMapping("/refresh")
+    public ImportResult refresh(@CurrentUser User user) {
+        adminPolicy.requireAdmin(user);
+        return importService.refresh();
+    }
+
+    /** letters를 비우면 기본 글자들 */
     @PostMapping("/import")
     public ImportResult importCocktails(@CurrentUser User user,
                                        @RequestParam(required = false) String letters) {

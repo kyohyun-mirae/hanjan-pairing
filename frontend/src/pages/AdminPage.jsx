@@ -471,16 +471,19 @@ function CocktailsTab() {
   }, []);
   useEffect(load, [load]);
 
-  const runImport = async () => {
+  /** 받아 온 결과를 한 문장으로 */
+  const resultText = (r) => {
+    const parts = [`API에서 ${r.fetched}개를 받아 ${r.added}개를 새로 저장하고 ${r.updated}개를 최신 내용으로 갱신했어요`];
+    if (r.removedSamples) parts.push(`예시 칵테일 ${r.removedSamples}개는 진짜 데이터로 바꿨어요`);
+    if (r.failedLetters?.length) parts.push(`'${r.failedLetters.join(", ")}' 글자는 받지 못했어요`);
+    return parts.join(". ") + ".";
+  };
+
+  const run = async (request) => {
     setBusy(true);
     setMsg({ ok: "", err: "" });
     try {
-      const r = await api.importAdminCocktails(letters.trim());
-      const parts = [`API에서 ${r.fetched}개를 받아 ${r.added}개를 새로 저장했어요`];
-      if (r.skipped) parts.push(`이미 있던 ${r.skipped}개는 건너뛰었어요`);
-      if (r.removedSamples) parts.push(`예시 칵테일 ${r.removedSamples}개는 진짜 데이터로 바꿨어요`);
-      if (r.failedLetters?.length) parts.push(`'${r.failedLetters.join(", ")}' 글자는 받지 못했어요`);
-      setMsg({ ok: parts.join(". ") + ".", err: "" });
+      setMsg({ ok: resultText(await request()), err: "" });
       load();
     } catch (e) {
       setMsg({ ok: "", err: errorMessage(e, "칵테일을 받아 오지 못했어요.") });
@@ -488,13 +491,15 @@ function CocktailsTab() {
       setBusy(false);
     }
   };
+  const runRefresh = () => run(() => api.refreshAdminCocktails());
+  const runImport = () => run(() => api.importAdminCocktails(letters.trim()));
 
   const st = data?.status;
   return (
     <div className="panel">
       <h3>칵테일 데이터 (TheCocktailDB)</h3>
       <p className="muted" style={{ marginTop: 4 }}>
-        서버를 처음 켤 때 API로 받아 DB에 저장하고, 그 뒤로는 DB에서 바로 읽어요. 칵테일 이름의 첫 글자별로 더 받아 올 수 있어요.
+        서버를 켤 때마다 API에서 받아 DB를 최신으로 맞추고, 화면은 DB에서 바로 읽어요. 새로고침을 누르면 지금 바로 다시 받아 와요.
       </p>
       {st && (
         <dl className="stat-row">
@@ -504,15 +509,21 @@ function CocktailsTab() {
           <div className="stat"><dt>재료</dt><dd>{st.ingredientCount}</dd></div>
         </dl>
       )}
-      <label className="f" htmlFor="cocktailLetters">받아 올 첫 글자 (쉼표로 구분, 비우면 기본 글자)</label>
+      <div className="row">
+        <button className="btn" type="button" onClick={runRefresh} disabled={busy}>
+          {busy ? "받아 오는 중…" : "새로고침 (API에서 다시 받기)"}
+        </button>
+      </div>
+      <p className="note">지금 DB에 있는 칵테일을 모두 다시 받아 이름·조리법·재료를 최신 내용으로 바꾸고, 새로 생긴 칵테일은 추가해요.</p>
+      <label className="f" htmlFor="cocktailLetters">더 받아 올 첫 글자 (쉼표로 구분, 비우면 기본 글자)</label>
       <div className="row">
         <input id="cocktailLetters" type="text" value={letters} onChange={(e) => setLetters(e.target.value)}
                placeholder={data ? data.defaultLetters.join(",") : "a,b,c"} style={{ flex: 1, minWidth: 160 }} />
         <button className="btn" type="button" onClick={runImport} disabled={busy}>
-          {busy ? "받아 오는 중…" : "API에서 받아 DB에 저장"}
+          {busy ? "받아 오는 중…" : "이 글자로 더 받기"}
         </button>
       </div>
-      <p className="note">이미 저장된 칵테일은 건너뛰어요. 예시 데이터만 있을 때 받아 오면 예시는 지우고 진짜 데이터로 바꿔요.</p>
+      <p className="note">이미 저장된 칵테일은 최신 내용으로 갱신돼요. 예시 데이터만 있을 때 받아 오면 예시는 지우고 진짜 데이터로 바꿔요.</p>
       {msg.ok && <p className="ok-text" role="status">{msg.ok}</p>}
       {msg.err && <p className="err" role="alert">{msg.err}</p>}
     </div>

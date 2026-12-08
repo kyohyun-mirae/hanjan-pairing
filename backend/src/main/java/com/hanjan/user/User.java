@@ -32,12 +32,21 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** 관리자 코드로 가입한 회원이면 true. 기존 회원은 false로 채워짐 */
+    @Column(name = "is_admin", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private boolean admin;
+
     protected User() {}   // JPA용
 
     public User(String loginId, String passwordHash, String nickname) {
+        this(loginId, passwordHash, nickname, false);
+    }
+
+    public User(String loginId, String passwordHash, String nickname, boolean admin) {
         this.loginId = loginId;
         this.passwordHash = passwordHash;
         this.nickname = nickname;
+        this.admin = admin;
         this.createdAt = LocalDateTime.now();
     }
 
@@ -46,4 +55,5 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public String getNickname() { return nickname; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public boolean isAdmin() { return admin; }
 }

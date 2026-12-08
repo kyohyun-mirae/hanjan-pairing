@@ -48,6 +48,8 @@ app:
   admin:
     # 관리자 아이디 (쉼표로 여러 명 가능). 관리자는 AI 프롬프트 수정, 추천 결과 비우기, 모든 게시물·댓글 삭제 가능
     login-ids: dongdong
+    # 회원가입 때 이 코드를 입력하면 관리자로 가입 (backend/.env 의 ADMIN_SIGNUP_CODE). 비어 있으면 관리자 가입 불가
+    signup-code: ${ADMIN_SIGNUP_CODE:}
   ai:
     # OpenAI 설정은 backend/.env 에서 (OPENAI_API_KEY 가 비어 있으면 AI 없이 기본 조합만 응답)
     api-key: ${OPENAI_API_KEY:}
@@ -57,8 +59,9 @@ app:
     timeout-seconds: 40
   cocktail:
     base-url: https://www.thecocktaildb.com/api/json/v1/1/
-    # 서버 시작 시 DB에 API로 받은 칵테일이 없으면 TheCocktailDB에서 받아 저장 (실패하면 예시 데이터)
-    # 한 번 저장한 뒤에는 다시 부르지 않음. 다시 받으려면 관리자 화면 → 칵테일 탭
+    # true면 서버를 켤 때마다 TheCocktailDB에서 받아 DB를 최신으로 맞춤 (새 칵테일 추가, 있던 칵테일 갱신)
+    # 호출이 실패하면 DB에 있던 데이터를 그대로 쓰고, DB가 비어 있으면 예시 데이터를 넣음
+    # 서버를 켠 채로 다시 받으려면 관리자 화면 → 칵테일 데이터 탭 → 새로고침
     sync-on-startup: true
 
 # MySQL로 옮길 때는 spring.datasource만 아래처럼 바꾸면 됨

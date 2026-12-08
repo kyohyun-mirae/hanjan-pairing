@@ -18,7 +18,10 @@ public final class AuthDtos {
             String password,
             @NotBlank(message = "닉네임을 입력하세요.")
             @Size(max = 12, message = "닉네임은 12자까지 쓸 수 있어요.")
-            String nickname) {}
+            String nickname,
+            /** 선택. 서버에 설정된 관리자 코드와 같으면 관리자로 가입 */
+            @Size(max = 100, message = "관리자 코드가 너무 길어요.")
+            String adminCode) {}
 
     public record LoginRequest(
             @NotBlank(message = "아이디를 입력하세요.") String loginId,

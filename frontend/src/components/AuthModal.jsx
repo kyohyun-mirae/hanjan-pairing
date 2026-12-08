@@ -5,13 +5,13 @@ import { errorMessage } from "../api/client.js";
 
 export default function AuthModal() {
   const { modal, openAuth, closeAuth, login, signup } = useAuth();
-  const [form, setForm] = useState({ loginId: "", password: "", nickname: "" });
+  const [form, setForm] = useState({ loginId: "", password: "", nickname: "", adminCode: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const isLogin = modal.mode === "login";
 
   useEffect(() => {
-    setForm({ loginId: "", password: "", nickname: "" });
+    setForm({ loginId: "", password: "", nickname: "", adminCode: "" });
     setError("");
   }, [modal.open, modal.mode]);
 
@@ -25,7 +25,7 @@ export default function AuthModal() {
     setError("");
     try {
       if (isLogin) await login(form.loginId, form.password);
-      else await signup(form.loginId, form.password, form.nickname);
+      else await signup(form.loginId, form.password, form.nickname, form.adminCode.trim());
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -45,6 +45,9 @@ export default function AuthModal() {
           <>
             <label className="f" htmlFor="aNick">닉네임</label>
             <input id="aNick" type="text" value={form.nickname} onChange={set("nickname")} maxLength={12} />
+            <label className="f" htmlFor="aAdmin">관리자 코드 (선택)</label>
+            <input id="aAdmin" type="password" value={form.adminCode} onChange={set("adminCode")} maxLength={100}
+                   autoComplete="off" placeholder="관리자로 가입할 때만 입력" />
           </>
         )}
         <p className="err" role="alert">{error}</p>
