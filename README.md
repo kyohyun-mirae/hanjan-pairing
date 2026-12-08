@@ -83,6 +83,8 @@ npm run dev
 - 서버는 서명과 만료 시간만 확인하면 돼서 토큰을 DB에 저장하지 않아요 (`JwtProvider`). 관리자 여부·닉네임은 매번 DB의 회원 정보로 확인해요
 - 1시간이 지나면 만료 → 서버가 401 "로그인이 만료됐어요"를 주고, 화면은 토큰을 지우고 로그아웃 상태로 바뀌어요
 - 로그아웃은 브라우저에서 토큰을 지우는 것으로 끝나요 (JWT는 서버에 저장하지 않으니까요)
+- 요청 처리 순서: `AuthInterceptor`(`/api/**`, 토큰을 한 번 검증해 로그인 회원을 요청에 담아 둠) → `AdminInterceptor`(`/api/admin/**`, 관리자가 아니면 401/403) → `CurrentUserResolver`(담아 둔 회원을 `@CurrentUser User user` 파라미터에 넣음) → 컨트롤러
+- 프론트는 Axios 인터셉터(`frontend/src/api/client.js`)가 요청마다 토큰을 붙이고, 401을 받으면 토큰을 지워요
 
 ### 추천 흐름 (AI가 추천, 기획서 3.1 캐싱 구조)
 1. 전에 AI가 추천해 저장한 결과가 있으면 바로 응답 (`source: CACHE`) — GPT를 다시 안 불러서 빠르고 비용 없음
@@ -190,6 +192,6 @@ DB에 넣지 않은 것
 3. 엔티티·리포지토리 코드는 그대로 써요
 
 ## 아직 안 한 것
-- Spring Security 필터 체인 (JWT는 적용했고, 회원 전용 API는 `@CurrentUser` 리졸버로 막아요)
+- Spring Security 필터 체인 (JWT는 적용했고, 로그인 확인은 인터셉터 + `@CurrentUser` 리졸버, 관리자 API는 `AdminInterceptor`로 막아요)
 - 게시판 글 수정·검색
 - 술·안주 목록을 DB 테이블로 옮기기 (지금은 JSON을 메모리에 올림)
