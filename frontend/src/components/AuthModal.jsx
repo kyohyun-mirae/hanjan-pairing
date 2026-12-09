@@ -60,7 +60,6 @@ export default function AuthModal() {
             <button className="btn" type="submit" disabled={busy}>{isLogin ? "로그인" : "가입하기"}</button>
           </div>
         </div>
-        {isLogin && <p className="note">테스트 계정: dongdong / password1 (관리자)</p>}
       </form>
     </Modal>
   );
